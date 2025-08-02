@@ -1,0 +1,59 @@
+﻿services:
+  ordersystem:
+    image: ordersystem
+    build:
+      context: .
+      dockerfile: OrderSystem/Dockerfile
+    depends_on:
+      - ordersystem_db
+      - ordersystem_rabbitmq
+      - ordersystem_redis
+      
+  ordersystem_redis:
+    image: redis:latest
+    ports:
+      - 6379:6379
+    volumes:
+      - redis-data:/data/redis
+  
+  ordersystem_db:
+    image: postgres:latest
+    ports:
+      - 5432:5432
+    env_file:
+      - .docker.env
+    volumes:
+      - pgdata:/data/postgres
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_preload_libraries=pgcrypto"
+  
+  ordersystem_rabbitmq:
+    image: rabbitmq:latest
+    restart: always
+    ports:
+      - 5672:5672
+      - 15672:15672
+    env_file:
+      - .docker.env
+    configs:
+      - source: rabbitmq-plugins
+        target: /etc/rabbitmq/enabled_plugins
+    volumes:
+      - rabbitmq-lib:/var/lib/rabbitmq/
+      - rabbitmq-log:/var/log/rabbitmq
+
+configs:
+  rabbitmq-plugins:
+    content: "[rabbitmq_management]."
+
+volumes:
+  rabbitmq-lib:
+    driver: local
+  rabbitmq-log:
+    driver: local
+  pgdata:
+    driver: local
+  redis-data:
+    driver: local
